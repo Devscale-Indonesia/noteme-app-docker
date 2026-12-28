@@ -1,28 +1,39 @@
 # Noteme
 
-A small notes app. Sign up, log in, then add and delete notes.
+A small notes app for learning Docker and Docker Compose. Sign up, log in, then add and delete notes.
 
 Built with TanStack Start, Drizzle ORM, PostgreSQL and Bun.
 
-## Getting started
-
-You need [Bun](https://bun.sh) and a running PostgreSQL server with an empty database named `noteme`.
+## Run everything with Docker Compose
 
 ```bash
-cp .env.example .env     # then set DATABASE_URL to your database
-bun install
-bun run db:migrate
-bun run dev
+docker compose up --build
 ```
 
 Open http://localhost:3000.
 
-## Run the production build
+This starts three services, in order:
+
+1. `db`: PostgreSQL, with its data stored in the `db-data` volume
+2. `migrate`: creates the tables, then exits
+3. `app`: the web app
 
 ```bash
-bun run build
-bun run start
+docker compose down      # stop, keep the data
+docker compose down -v   # stop, delete the data
 ```
+
+## Run the app locally, with only the database in Docker
+
+```bash
+cp .env.example .env
+bun install
+docker compose up -d db
+bun run db:migrate
+bun run dev
+```
+
+The app connects to `localhost:5432` here, because it runs outside Docker. Inside Compose it connects to `db:5432`, because services reach each other by service name.
 
 ## Change the database schema
 
