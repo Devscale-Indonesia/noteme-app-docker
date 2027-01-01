@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { CreateNoteSchema, DeleteNoteSchema } from "./schema";
+import { CreateNoteSchema, DeleteNoteSchema, UpdateNoteSchema } from "./schema";
 import { db } from "#/db/client";
 import { noteTable } from "#/db/schema";
 import { requireUser } from "#/features/auth/session";
@@ -25,6 +25,19 @@ export const createNote = createServerFn({ method: "POST" })
       content: data.content,
       userId: user.id,
     });
+
+    return { ok: true };
+  });
+
+export const updateNote = createServerFn({ method: "POST" })
+  .validator(UpdateNoteSchema)
+  .handler(async ({ data }) => {
+    const user = await requireUser();
+
+    await db
+      .update(noteTable)
+      .set({ title: data.title, content: data.content })
+      .where(and(eq(noteTable.id, data.id), eq(noteTable.userId, user.id)));
 
     return { ok: true };
   });

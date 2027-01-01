@@ -1,6 +1,6 @@
 # Noteme
 
-A small notes app. Sign up, log in, then add and delete notes.
+A small notes app. Sign up, log in, then add, edit and delete notes.
 
 Built with TanStack Start, Drizzle ORM, PostgreSQL and Bun.
 

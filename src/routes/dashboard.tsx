@@ -1,5 +1,10 @@
 import { getCurrentUser, logoutServerFn } from "#/features/auth/services";
-import { createNote, deleteNote, getNotes } from "#/features/note/services";
+import {
+  createNote,
+  deleteNote,
+  getNotes,
+  updateNote,
+} from "#/features/note/services";
 import {
   createFileRoute,
   redirect,
@@ -31,24 +36,43 @@ function RouteComponent() {
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  // null means the form creates a new note
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  function resetForm() {
+    setEditingId(null);
+    setTitle("");
+    setContent("");
+  }
+
+  function editHandler(note: { id: number; title: string; content: string }) {
+    setEditingId(note.id);
+    setTitle(note.title);
+    setContent(note.content);
+  }
 
   async function logoutHandler() {
     await logoutServerFn();
     navigate({ to: "/" });
   }
 
-  async function createHandler(e: FormEvent) {
+  async function submitHandler(e: FormEvent) {
     e.preventDefault();
-    await createNote({ data: { title, content } });
 
-    setTitle("");
-    setContent("");
+    if (editingId === null) {
+      await createNote({ data: { title, content } });
+    } else {
+      await updateNote({ data: { id: editingId, title, content } });
+    }
+
+    resetForm();
     // run the loader again to get the latest notes
     await router.invalidate();
   }
 
   async function deleteHandler(id: number) {
     await deleteNote({ data: { id } });
+    if (id === editingId) resetForm();
     await router.invalidate();
   }
 
@@ -67,7 +91,7 @@ function RouteComponent() {
       <main className="flex-1 p-8 space-y-6 overflow-y-auto">
         <h1 className="text-2xl font-bold">Hello {user.name}!</h1>
 
-        <form onSubmit={createHandler} className="max-w-xl space-y-3">
+        <form onSubmit={submitHandler} className="max-w-xl space-y-3">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -83,12 +107,23 @@ function RouteComponent() {
             rows={3}
             className="border border-neutral-300 p-2 rounded-lg block w-full"
           />
-          <button
-            type="submit"
-            className="bg-blue-600 px-4 py-2 rounded-lg text-white font-medium"
-          >
-            Add note
-          </button>
+          <div className="flex gap-3">
+            <button
+              type="submit"
+              className="bg-blue-600 px-4 py-2 rounded-lg text-white font-medium"
+            >
+              {editingId === null ? "Add note" : "Save changes"}
+            </button>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="border border-neutral-300 px-4 py-2 rounded-lg font-medium"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
         </form>
 
         <section className="max-w-xl space-y-3">
@@ -106,13 +141,22 @@ function RouteComponent() {
                   {note.content}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => deleteHandler(note.id)}
-                className="text-rose-600 text-sm font-medium"
-              >
-                Delete
-              </button>
+              <div className="flex gap-3 text-sm font-medium">
+                <button
+                  type="button"
+                  onClick={() => editHandler(note)}
+                  className="text-blue-600"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteHandler(note.id)}
+                  className="text-rose-600"
+                >
+                  Delete
+                </button>
+              </div>
             </article>
           ))}
         </section>
